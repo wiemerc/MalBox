@@ -100,7 +100,7 @@ case $mode in
             podman cp conf/.npmrc sandbox:.npmrc
         fi
         printf "\n>>>>>>>>>>>> Output of npm <<<<<<<<<<<<\n"
-        podman exec sandbox npm install || true
+        podman exec -t sandbox npm install || true
         printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
         ;;
 esac
