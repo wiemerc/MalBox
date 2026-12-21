@@ -90,6 +90,7 @@ case $mode in
         printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
         # TODO: Should we also import all packages? The problem is that sometimes the packages are named differently in
         # requirements.txt than in the code, e. g. PyYAML -> yaml.
+        # TODO: Support pyproject.yaml files as well, maybe by installing poetry first
         ;;
 
     npm)

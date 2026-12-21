@@ -3,6 +3,7 @@ SHELL := /bin/bash
 .PHONY: install cert containers run analyze
 .SILENT:
 
+# TODO: Patch Falco rule(s) to flag failed attempts to read sensitive files as well
 install:
 	sudo dnf install -y suricata
 # Add below additional rules you want to disable.
