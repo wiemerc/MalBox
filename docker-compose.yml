@@ -143,7 +143,7 @@ services:
       - sslsplit
     image: localhost/sandbox:latest
     init: true
-    mem_limit: 512m
+    mem_limit: 2g
     pids_limit: 128
     networks:
       malbox:
@@ -152,7 +152,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777
-      - /home/sandbox:mode=1777,size=256m  # writable area for running samples
+      - /home/sandbox:mode=1777,size=2g  # writable area for running samples
     user: sandbox:sandbox
     # We need to put our own `/etc/resolv.conf` into the container to force it to query dnsmasq directly. With the param
     # `dns: 10.10.10.2` the query will first hit Podman's DNS forwarder (10.10.10.1), which will then forward the query to dnsmasq,
