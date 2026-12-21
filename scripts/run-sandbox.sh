@@ -68,7 +68,7 @@ sudo nsenter -t $(podman inspect -f '{{.State.Pid}}' sandbox) -n \
 tshark_pid=$!
 # `sysdig` expects the *short* container id (the first 12 digits).
 printf "Starting sysdig...\n"
-sudo sysdig --modern-bpf -w traces/sandbox-all-syscalls.scap container.id=$(podman inspect -f '{{.Id}}' sandbox | head -c12) &
+sudo sysdig -w traces/sandbox-all-syscalls.scap container.id=$(podman inspect -f '{{.Id}}' sandbox | head -c12) &
 sysdig_pid=$!
 
 case $mode in
