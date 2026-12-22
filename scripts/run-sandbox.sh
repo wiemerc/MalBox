@@ -10,7 +10,9 @@ if [[ $# == 0 ]]; then
     mode=interactive
 elif [[ $# == 1 ]]; then
     if [[ $(basename "$1") == requirements.txt ]]; then
-        mode=python
+        mode=pip
+    elif [[ $(basename "$1") == pyproject.toml ]]; then
+        mode=poetry
     elif [[ $(basename "$1") == package.json ]]; then
         mode=npm
     else
@@ -77,8 +79,8 @@ case $mode in
         podman compose logs --follow --names || true
         ;;
 
-    python)
-        printf "Installing Python packages listed in $1...\n"
+    pip)
+        printf "Installing Python packages listed in $1 with pip...\n"
         podman cp $1 sandbox:requirements.txt
         printf "\n>>>>>>>>>>>> Output of pip <<<<<<<<<<<<\n"
         if [[ -f conf/pip.conf ]]; then
@@ -90,7 +92,14 @@ case $mode in
         printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
         # TODO: Should we also import all packages? The problem is that sometimes the packages are named differently in
         # requirements.txt than in the code, e. g. PyYAML -> yaml.
-        # TODO: Support pyproject.yaml files as well, maybe by installing poetry first
+        ;;
+
+    poetry)
+        printf "Installing Python packages listed in $1 with poetry...\n"
+        podman cp $1 sandbox:pyproject.toml
+        printf "\n>>>>>>>>>>>> Output of poetry <<<<<<<<<<<<\n"
+        podman exec sandbox env REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt poetry install --no-root || true
+        printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
         ;;
 
     npm)

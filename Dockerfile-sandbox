@@ -4,7 +4,8 @@ FROM python:3.13-slim-bookworm
 # TODO: Should we use specific Python and Node.js versions, e. g. always the latest stable ones? For example, the version installed (18) is too old for the env management tool => EBADENGINE warnings.
 # TODO: Should we switch to a Fedora / Redhat UBI base image? See https://www.google.com/search?q=What+is+the+best+way+to+build+a+slim+container+image+that+contains+both+Node.js+and+Python%3F&sca_esv=b82e338772247315&sxsrf=APpeQnvDY7kBpbLNZ-fnVaF_fVdVfqBMfQ%3A1792760515262&source=hp&ei=w1rbav-RDqDw7M8P9PDTkQk&iflsig=ABILxe8AAAAAatto02IMFNZB-xrTIQfuWwgmTXcVG0-r&ved=0ahUKEwi__7WtmdCXAxUgOPsDHXT4NJIQ4dUDCCE&uact=5&oq=What+is+the+best+way+to+build+a+slim+container+image+that+contains+both+Node.js+and+Python%3F&gs_lp=EhBnd3Mtd2l6LW1vZGVsZXNzIltXaGF0IGlzIHRoZSBiZXN0IHdheSB0byBidWlsZCBhIHNsaW0gY29udGFpbmVyIGltYWdlIHRoYXQgY29udGFpbnMgYm90aCBOb2RlLmpzIGFuZCBQeXRob24_SOudA1CkEViskQNwBXgAkAEAmAGBAaABtEmqAQU1My40MrgBA8gBAPgBAZgCKKACox2oAgPCAhEQABjKBhieBhjwBRjqAhi0AsICCxAAGIAEGJ4GGPAFwgIOEAAYgAQYtAcYngYY8AWYA2ySBwUyNC4xNqAHpo8BsgcFMjIuMTa4B58dwgcHMTAuMjguMsgHM4AIAQ&sclient=gws-wiz-modeless&aep=107&cs=0&safe=active&ssui=on&mstk=AUtExfA3-VkAKKSqqVKBY-wRQkzel6rVFi3Lhht2Sz5pjwwv0pBfWRcP6ysI_CVjFpI-myq9qerJWt16Tn9yjBLX_19lYzm5KvhMgTYiN7oCsBjyPCxxxPPj8gZrd2hEhdAgBngytZ0ZG2gaFVp_g5v2rW98316INMyI7uk&csuir=1&udm=50
 #       But INetSim is only available as package for Debian.
-RUN apt update && apt install -y curl dnsutils iproute2 iptables iputils-ping nodejs npm openssl && rm -rf /var/lib/apt/lists/* 
+RUN apt update && apt install -y curl dnsutils iproute2 iptables iputils-ping nodejs npm openssl && rm -rf /var/lib/apt/lists/*
+RUN pip install poetry
 RUN useradd -ms /bin/bash sandbox
 COPY run/*.crt /usr/local/share/ca-certificates/
 RUN update-ca-certificates
