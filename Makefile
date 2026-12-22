@@ -29,7 +29,6 @@ certs:
 	cp /etc/pki/ca-trust/source/anchors/Zscaler_Root_CA.pem run/Zscaler_Root_CA.crt
 
 containers:
-# TODO: Can we build the images with podman compose?
 	podman build -t inetsim -f Dockerfile-inetsim .
 	podman build -t sslsplit -f Dockerfile-sslsplit .
 	podman build -t sandbox -f Dockerfile-sandbox .
