@@ -6,6 +6,16 @@ set -o pipefail
 
 export PODMAN_COMPOSE_WARNING_LOGS=0
 
+log() {
+    if [[ $1 == ERROR ]]; then
+        printf "\x1b[31m\x1b[1m[-] $2\x1b[0m\n"
+    elif [[ $1 == INFO ]]; then
+        printf "\x1b[1m[+] $2\x1b[0m\n"
+    else
+        printf "[-] $2\n"
+    fi
+}
+
 if [[ $# == 0 ]]; then
     mode=interactive
 elif [[ $# == 1 ]]; then
@@ -16,15 +26,15 @@ elif [[ $# == 1 ]]; then
     elif [[ $(basename "$1") == package.json ]]; then
         mode=npm
     else
-        printf "List of packages has to be provided as requirements.txt or package.json\n"
+        log ERROR "List of packages has to be provided as requirements.txt or package.json"
         exit 1
     fi
 else
-    printf "Usage: run-sandbox.sh [package.json | requirements.txt]\n"
+    log ERROR "Usage: run-sandbox.sh [package.json | requirements.txt]"
     exit 1
 fi
 
-printf "Setting up folders...\n"
+log INFO "Setting up folders..."
 rm -rf run/
 mkdir run/
 rm -rf traces/
@@ -35,7 +45,7 @@ chmod 0777 traces/
 rm -rf logs/
 mkdir -p logs/suricata/
 
-printf "Generating dnsmasq config for allowed domains...\n"
+log INFO "Generating dnsmasq config for allowed domains..."
 : > run/dnsmasq-allowed-domains.conf
 while IFS= read -r domain; do
     if [[ $domain == '#'* ]]; then
@@ -44,7 +54,7 @@ while IFS= read -r domain; do
     echo "server=/$domain/10.10.10.1" >> run/dnsmasq-allowed-domains.conf
 done < conf/allowed-domains.txt
 
-printf "Resolving allowed domains to IP addresses for sandbox-init's iptables rules...\n"
+log INFO "Resolving allowed domains to IP addresses for sandbox-init's iptables rules..."
 : > run/allowed-ips-v4.txt
 : > run/allowed-ips-v6.txt
 while IFS= read -r domain; do
@@ -55,10 +65,10 @@ while IFS= read -r domain; do
     getent ahostsv6 "$domain" | grep -v '^::ffff' | awk '{print $1}' | sort -u >> run/allowed-ips-v6.txt || true
 done < conf/allowed-domains.txt
 
-printf "Starting containers...\n"
+log INFO "Starting containers..."
 podman compose --podman-run-args=--http-proxy=false up -d
 
-printf "Starting tshark...\n"
+log INFO "Starting tshark..."
 # With `nsenter` the `tshark` command doesn't show up in the container's process list, so the malware can't see it. However, we
 # have to let `tshark` write its output to stdout (`-w -`) and redirect stdout to a file because of a weird combination of
 # permissions and `dumpcap` (which is run by `tshark`) behavior. On the EC2 instance `/home/malbox` is 0700, so even though
@@ -69,7 +79,7 @@ sudo nsenter -t $(podman inspect -f '{{.State.Pid}}' sandbox) -n \
     tshark -i eth0 -n -s0 -w - > traces/sandbox-complete-traffic.pcap 2> /dev/null &
 tshark_pid=$!
 # `sysdig` expects the *short* container id (the first 12 digits).
-printf "Starting sysdig...\n"
+log INFO "Starting sysdig..."
 sudo sysdig -w traces/sandbox-all-syscalls.scap container.id=$(podman inspect -f '{{.Id}}' sandbox | head -c12) &
 sysdig_pid=$!
 
@@ -80,46 +90,46 @@ case $mode in
         ;;
 
     pip)
-        printf "Installing Python packages listed in $1 with pip...\n"
+        log INFO "Installing Python packages listed in $1 with pip..."
         podman cp $1 sandbox:requirements.txt
-        printf "\n>>>>>>>>>>>> Output of pip <<<<<<<<<<<<\n"
+        printf "\n\x1b[1m>>>>>>>>>>>> Output of pip <<<<<<<<<<<<\x1b[0m\n"
         if [[ -f conf/pip.conf ]]; then
             podman cp conf/pip.conf sandbox:pip.conf
             podman exec sandbox env PIP_CONFIG_FILE=./pip.conf pip install -r requirements.txt || true
         else
             podman exec sandbox pip install -r requirements.txt || true
         fi
-        printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
+        printf "\n\x1b[1m>>>>>>>>>>>>  End of output <<<<<<<<<<<<\x1b[0m\n"
         # TODO: Should we also import all packages? The problem is that sometimes the packages are named differently in
         # requirements.txt than in the code, e. g. PyYAML -> yaml.
         ;;
 
     poetry)
-        printf "Installing Python packages listed in $1 with poetry...\n"
+        log INFO "Installing Python packages listed in $1 with poetry..."
         podman cp $1 sandbox:pyproject.toml
-        printf "\n>>>>>>>>>>>> Output of poetry <<<<<<<<<<<<\n"
+        printf "\n\x1b[1m>>>>>>>>>>>> Output of poetry <<<<<<<<<<<<\x1b[0m\n"
         podman exec sandbox env REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt poetry install --no-root || true
-        printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
+        printf "\n\x1b[1m>>>>>>>>>>>>  End of output <<<<<<<<<<<<\x1b[0m\n"
         ;;
 
     npm)
-        printf "Installing Node.js packages listed in $1...\n"
+        log INFO "Installing Node.js packages listed in $1..."
         podman cp $1 sandbox:package.json
         if [[ -f conf/.npmrc ]]; then
             podman cp conf/.npmrc sandbox:.npmrc
         fi
-        printf "\n>>>>>>>>>>>> Output of npm <<<<<<<<<<<<\n"
+        printf "\n\x1b[1m>>>>>>>>>>>> Output of npm <<<<<<<<<<<<\x1b[0m\n"
         podman exec -t sandbox npm install || true
-        printf ">>>>>>>>>>>>  End of output <<<<<<<<<<<<\n\n"
+        printf "\n\x1b[1m>>>>>>>>>>>>  End of output <<<<<<<<<<<<\x1b[0m\n"
         ;;
 esac
 
-printf "Stopping sysdig and tshark...\n"
+log INFO "Stopping sysdig and tshark..."
 kill $sysdig_pid $tshark_pid
-printf "Stopping containers...\n"
+log INFO "Stopping containers..."
 podman compose down
 
-printf "Fixing permissions of traces/...\n"
+log INFO "Fixing permissions of traces/..."
 chmod 0755 traces/
 sudo chown $USER:$USER traces/*
 chmod 0644 traces/*
