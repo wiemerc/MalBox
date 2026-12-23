@@ -21,16 +21,22 @@ rm -f logs/suricata/*
 printf "Running Suricata on the captured network traffic...\n"
 # The user that runs this script has to be in the group "suricata" so that it can run suricata without sudo.
 suricata \
-    --set vars.address-groups.HOME_NET="[10.10.10.5/32]" \
+    --set vars.address-groups.HOME_NET="[10.10.10.6/32]" \
     --set pcap-file.checksum-checks=no \
     -l logs/suricata \
     -r traces/sandbox-complete-traffic.pcap
-printf "Running Suricata on the decrypted TLS traffic...\n"
+printf "Running Suricata on the decrypted TLS traffic to forbidden destinations...\n"
 suricata \
-    --set vars.address-groups.HOME_NET="[10.10.10.5/32]" \
+    --set vars.address-groups.HOME_NET="[10.10.10.6/32]" \
     --set pcap-file.checksum-checks=no \
     -l logs/suricata \
-    -r traces/sandbox-decrypted-tls-traffic.pcap
+    -r traces/sandbox-decrypted-forbidden-tls-traffic.pcap
+printf "Running Suricata on the decrypted TLS traffic to allowed destinations...\n"
+suricata \
+    --set vars.address-groups.HOME_NET="[10.10.10.6/32]" \
+    --set pcap-file.checksum-checks=no \
+    -l logs/suricata \
+    -r traces/sandbox-decrypted-allowed-tls-traffic.pcap
 
 
 # Create report

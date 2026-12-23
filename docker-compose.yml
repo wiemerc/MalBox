@@ -105,15 +105,18 @@ services:
       - ./conf/inetsim.conf:/etc/inetsim/inetsim.conf:ro,Z
       # TODO: Put INetSim's logs into logs/ on the host
 
-  sslsplit:
+  # Intercepts HTTPS traffic to forbidden destinations and forwards it to INetSim
+  sslsplit-forbidden:
     cap_drop:
       - ALL
     cap_add:
       - NET_BIND_SERVICE  # to bind to ports < 1024, i. e. to 443
-    container_name: sslsplit
+    container_name: sslsplit-forbidden
     cpus: 0.5
     depends_on:
       - inetsim
+    environment:
+      - SSLSPLIT_MODE=forbidden
     image: localhost/sslsplit:latest
     init: true
     mem_limit: 128m
@@ -132,6 +135,36 @@ services:
       - ./conf/resolv.conf:/etc/resolv.conf:ro,z  # lowercase z because the file is used by multiple containers
       - ./traces:/home/sslsplit/traces:z  # also sysdig on the host writes into it
 
+  # Intercepts HTTPS traffic to allowed destinations (e.g. PyPI) and forwards it to the real destination
+  sslsplit-allowed:
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE  # to bind to ports < 1024, i. e. to 443
+    container_name: sslsplit-allowed
+    cpus: 0.5
+    depends_on:
+      - dnsmasq
+    environment:
+      - SSLSPLIT_MODE=allowed
+    image: localhost/sslsplit:latest
+    init: true
+    mem_limit: 128m
+    pids_limit: 50
+    logging:
+      driver: k8s-file
+    networks:
+      malbox:
+        ipv4_address: 10.10.10.5
+        ipv6_address: fd10:10:10:10::5
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    user: sslsplit:sslsplit
+    volumes:
+      - ./conf/resolv.conf:/etc/resolv.conf:ro,z
+      - ./traces:/home/sslsplit/traces:z
+
   sandbox:
     cap_drop:
       - ALL
@@ -140,15 +173,16 @@ services:
     depends_on:
       - dnsmasq
       - inetsim
-      - sslsplit
+      - sslsplit-forbidden
+      - sslsplit-allowed
     image: localhost/sandbox:latest
     init: true
     mem_limit: 2g
     pids_limit: 128
     networks:
       malbox:
-        ipv4_address: 10.10.10.5
-        ipv6_address: fd10:10:10:10::5
+        ipv4_address: 10.10.10.6
+        ipv6_address: fd10:10:10:10::6
     read_only: true
     tmpfs:
       - /tmp:mode=1777

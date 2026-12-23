@@ -19,8 +19,12 @@ certs:
 	mkdir -p run/
 	openssl genrsa -out run/sslsplit-ca.key 4096
 # TODO: Should we use a fake CN to be more stealthy? Google says no.
+# The extensions are needed to make strict clients like poetry happy.
 	openssl req -new -x509 -sha256 -days 365 \
 		-key run/sslsplit-ca.key \
+		-addext "basicConstraints=critical,CA:TRUE" \
+		-addext "keyUsage=critical,keyCertSign,cRLSign" \
+		-addext "subjectKeyIdentifier=hash" \
 		-out run/sslsplit-ca.crt \
 		-subj "/CN=ABS CloudOps Sandbox CA/OU=ABS CloudOps/O=Allianz Technology/C=DE"
 # Adapt the list of required root CA certs and the paths to the environment where the sandbox runs.
